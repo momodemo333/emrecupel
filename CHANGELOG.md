@@ -5,6 +5,13 @@ Toutes les modifications notables seront documentées ici.
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/),
 et ce projet adhère au [Semantic Versioning](https://semver.org/).
 
+## [2.0.2] - 2026-11-30
+
+### Changed
+- The update check now sends anonymous statistics (version of the module, of
+  Dolibarr and of PHP, installation identifier hashed one way, not reversible).
+  The version file moves from GitHub to e-dem.com. No other change.
+
 ## [2.0.1] - 2026-11-27
 
 ### Fixed

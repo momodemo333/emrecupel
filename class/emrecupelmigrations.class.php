@@ -26,7 +26,7 @@ dol_include_once('/emrecupel/class/emrecupelmigrationhelper.class.php');
 class EmrecupelMigrations
 {
 	/** Keep in sync with modEmrecupel::$version */
-	const MODULE_VERSION = '2.0.1';
+	const MODULE_VERSION = '2.0.2';
 
 	/** Tables of the module, in creation order */
 	const TABLES = array('emrecupel_cat', 'emrecupel_rate', 'emrecupel_product', 'emrecupel_product_code', 'emrecupel_ledger');

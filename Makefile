@@ -19,7 +19,7 @@ YELLOW := \033[0;33m
 RED := \033[0;31m
 NC := \033[0m
 
-.PHONY: help version lint test build-release tag release clean check-git-clean
+.PHONY: help version lint test build-release tag release clean check-git-clean update-version-endpoint
 
 # Default target
 help:
@@ -36,6 +36,7 @@ help:
 	@echo "  make build-release - Build ZIP package in $(RELEASE_DIR)/"
 	@echo "  make tag           - Create git tag v$(VERSION) and push"
 	@echo "  make release       - Create tag + build release"
+	@echo "  make update-version-endpoint - Advertise v$(VERSION) on e-dem.com (maintainers)"
 	@echo "  make clean         - Remove build artifacts"
 
 version:
@@ -110,6 +111,17 @@ tag: check-git-clean
 release: tag build-release
 	@echo ""
 	@echo "$(GREEN)Release v$(VERSION) complete!$(NC)"
+
+# Advertise the released version to the installations (url_last_version of the
+# descriptor reads https://www.e-dem.com/dolibarr/$(MODULE_NAME)/last_version.php).
+# Maintainers only: the E-dem release script lives outside this repository and
+# keeps the webhook token out of it. It refuses unless tag v$(VERSION) is pushed
+# and is HEAD, then reads the version file back. Run it after the GitHub release.
+VERSION_WEBHOOK_SCRIPT ?= ../../../../scripts/update-version-webhook.sh
+
+update-version-endpoint: check-git-clean
+	@test -x "$(VERSION_WEBHOOK_SCRIPT)" || { echo "$(RED)Release script not found: $(VERSION_WEBHOOK_SCRIPT)$(NC)"; exit 1; }
+	@"$(VERSION_WEBHOOK_SCRIPT)" $(MODULE_NAME) $(VERSION)
 
 clean:
 	@echo "Cleaning build artifacts..."
