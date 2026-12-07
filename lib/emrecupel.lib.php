@@ -7,6 +7,12 @@
  * (at your option) any later version.
  */
 
+// Not a page: nothing to run when the file is requested directly.
+if (!defined('DOL_VERSION') && PHP_SAPI !== 'cli') {
+	http_response_code(403);
+	exit;
+}
+
 /**
  * \file    lib/emrecupel.lib.php
  * \ingroup emrecupel
@@ -235,4 +241,63 @@ function emrecupel_disclaimer()
 {
 	global $langs;
 	return '<div class="warning">' . img_warning() . ' ' . $langs->trans('RecupelDisclaimer') . '</div>';
+}
+
+/**
+ * Tell whether the request carries the anti-CSRF token of the session.
+ *
+ * Checked by the module itself: the protection does not depend on the level of
+ * MAIN_SECURITY_CSRF_WITH_TOKEN chosen by the administrator.
+ *
+ * @return bool
+ */
+function emrecupel_check_token()
+{
+	$token = (string) GETPOST('token', 'alpha');
+	$current = function_exists('currentToken') ? (string) currentToken() : (isset($_SESSION['token']) ? (string) $_SESSION['token'] : '');
+	return $token !== '' && $current !== '' && hash_equals($current, $token);
+}
+
+/**
+ * Stop unless the request is a POST carrying the token of the session.
+ * To call before any action that writes.
+ *
+ * @return void
+ */
+function emrecupel_require_post_token()
+{
+	if (empty($_SERVER['REQUEST_METHOD']) || $_SERVER['REQUEST_METHOD'] !== 'POST' || !emrecupel_check_token()) {
+		accessforbidden('Bad value for CSRF token');
+	}
+}
+
+/**
+ * HTML-escape messages before setEventMessages(), which prints them as HTML.
+ *
+ * @param string[] $messages Messages that may contain data read from a file
+ * @return string[]
+ */
+function emrecupel_escape_messages($messages)
+{
+	return array_map('dol_escape_htmltag', is_array($messages) ? $messages : array());
+}
+
+/**
+ * SQL condition limiting a list to the third parties the user may see:
+ * his own company for an external user, the third parties he is sales
+ * representative of when he may not see all of them.
+ *
+ * @param User   $user     User
+ * @param string $socField SQL expression of the third party id (internal, never user input)
+ * @return string          '' or ' AND ...'
+ */
+function emrecupel_thirdparty_filter($user, $socField)
+{
+	if (!empty($user->socid)) {
+		return " AND " . $socField . " = " . (int) $user->socid;
+	}
+	if (!$user->hasRight('societe', 'client', 'voir')) {
+		return " AND EXISTS (SELECT 1 FROM " . MAIN_DB_PREFIX . "societe_commerciaux as sc WHERE sc.fk_soc = " . $socField . " AND sc.fk_user = " . (int) $user->id . ")";
+	}
+	return '';
 }

@@ -5,6 +5,46 @@ Toutes les modifications notables seront documentées ici.
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/),
 et ce projet adhère au [Semantic Versioning](https://semver.org/).
 
+## [2.0.3] - 2026-12-07
+
+### Security
+- **Labels of an imported scale are now plain text.** The labels (`label_fr`,
+  `label_nl`, `label_en`) and the source of a scale CSV were stored as they
+  were in the file, then shown on the history page of a code and copied into
+  the description of the Recupel fee lines of proposals, orders and invoices,
+  where Dolibarr displays HTML. A scale file is imported by a user holding
+  "Set up emRecupel and import scales" in the main company; if that right was
+  given to someone who is not an administrator, markup placed in a label was
+  rendered in the pages of the other users. Markup is now removed when the
+  file is read, when the scale is stored, when a label is read back and when
+  the description of a fee line is built; the history title is escaped.
+  Texts such as "> 50 cm" are kept. Update recommended if the setup right is
+  held by non-administrators.
+- **Messages built from an imported file are escaped** before being displayed
+  (product references of a classification CSV, errors of a scale file, errors
+  of the repair tool).
+- **The module checks the anti-CSRF token itself** on every action that writes
+  (product classification, mass classification, CSV imports, scale import,
+  recalculation of a document, rebuild of the declaration, setup, repair), and
+  those actions are accepted in POST only. Protection no longer depends on the
+  level of `MAIN_SECURITY_CSRF_WITH_TOKEN` chosen on the instance. Removing a
+  code from a product is now a POST form instead of a link.
+- **Sales representatives only see their third parties**: the proposals and
+  orders listed by the scale switch assistant, and the invoice detail of a code
+  in the declaration, are limited to the third parties of a user who may not
+  see all third parties (the totals of the declaration still cover the whole
+  company). External users are refused on the declaration, classification and
+  import pages.
+- Class and library files stop with a 403 when requested directly; `tests/`
+  and `dev/` (present only in a Git clone, not in the zip) carry a `.htaccess`
+  that closes them on Apache.
+
+### Upgrade notes
+Replace the files: the 2.0.3 migration runs by itself on the next page load. It
+removes markup from the labels and sources already stored and from their exact
+copies in the description of document lines (nothing else of a document is
+changed). With the bundled scales it changes nothing.
+
 ## [2.0.2] - 2026-11-30
 
 ### Changed

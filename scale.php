@@ -61,6 +61,7 @@ $canSetup = $user->hasRight('emrecupel', 'setup') && (int) $conf->entity === 1;
 $preview = null;
 $csv = '';
 if ($canSetup && in_array($action, array('checkscale', 'importscale'), true)) {
+	emrecupel_require_post_token();
 	if (!empty($_FILES['scalefile']['tmp_name']) && is_uploaded_file($_FILES['scalefile']['tmp_name'])) {
 		$csv = (string) file_get_contents($_FILES['scalefile']['tmp_name']);
 	} else {
@@ -68,7 +69,7 @@ if ($canSetup && in_array($action, array('checkscale', 'importscale'), true)) {
 	}
 	$parsed = EmrecupelCatalog::parseScaleCsv($csv);
 	if (!empty($parsed['errors'])) {
-		setEventMessages($langs->trans('RecupelScaleFileErrors'), $parsed['errors'], 'errors');
+		setEventMessages($langs->trans('RecupelScaleFileErrors'), emrecupel_escape_messages($parsed['errors']), 'errors');
 	} elseif (empty($parsed['rows'])) {
 		setEventMessages($langs->trans('RecupelScaleFileEmpty'), null, 'errors');
 	} elseif ($action === 'importscale') {
@@ -78,7 +79,7 @@ if ($canSetup && in_array($action, array('checkscale', 'importscale'), true)) {
 			header('Location: ' . $_SERVER['PHP_SELF']);
 			exit;
 		}
-		setEventMessages($langs->trans('RecupelScaleImportFailed'), $res['errors'], 'errors');
+		setEventMessages($langs->trans('RecupelScaleImportFailed'), emrecupel_escape_messages($res['errors']), 'errors');
 	} else {
 		// Preview: compare with the scale in force the day before the new one.
 		$starts = array();
@@ -133,7 +134,8 @@ print '<div class="opacitymedium small">' . $langs->trans('RecupelScaleSources')
 
 // History of one code.
 if ($code !== '' && $catalog->getCategory($code) !== null) {
-	print load_fiche_titre($langs->trans('RecupelHistoryOf', $code . ' – ' . $catalog->getLabel($code, $langs->defaultlang)), '<a href="' . $_SERVER['PHP_SELF'] . '?date=' . $date . '">' . $langs->trans('Close') . '</a>', '');
+	// The label never goes through trans(), which lets some tags of its parameters pass.
+	print load_fiche_titre(str_replace('__RECUPELCODE__', dol_escape_htmltag($code . ' – ' . $catalog->getLabel($code, $langs->defaultlang)), $langs->trans('RecupelHistoryOf', '__RECUPELCODE__')), '<a href="' . $_SERVER['PHP_SELF'] . '?date=' . $date . '">' . $langs->trans('Close') . '</a>', '');
 	print '<table class="noborder centpercent"><tr class="liste_titre"><th>' . $langs->trans('DateStart') . '</th><th>' . $langs->trans('DateEnd') . '</th><th>' . $langs->trans('RecupelFeeType') . '</th><th class="right">' . $langs->trans('HT') . '</th><th class="right">' . $langs->trans('TTC') . '</th><th>' . $langs->trans('Source') . '</th></tr>';
 	foreach ($catalog->getRateHistory($code) as $h) {
 		print '<tr class="oddeven"><td>' . dol_print_date(dol_stringtotime($h['date_start']), 'day') . '</td><td>' . ($h['date_end'] !== '' ? dol_print_date(dol_stringtotime($h['date_end']), 'day') : '') . '</td><td>' . emrecupel_feetype_label($h['fee_type']) . '</td><td class="right">' . emrecupel_amount($h['amount_ht']) . '</td><td class="right">' . emrecupel_amount($h['amount_ttc']) . '</td><td class="small">' . dol_escape_htmltag($h['source']) . '</td></tr>';

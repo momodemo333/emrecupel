@@ -47,6 +47,9 @@ $langs->loadLangs(array('products', 'categories', 'emrecupel@emrecupel'));
 if (!isModEnabled('emrecupel') || !$user->hasRight('emrecupel', 'read') || !$user->hasRight('produit', 'lire')) {
 	accessforbidden();
 }
+if (!empty($user->socid)) {
+	accessforbidden();
+}
 $canWrite = $user->hasRight('emrecupel', 'write');
 
 $action = GETPOST('action', 'aZ09');
@@ -69,6 +72,7 @@ $yearStart = dol_print_date(dol_now(), '%Y') . '-01-01';
 // Mass action
 // ---------------------------------------------------------------------------
 if ($canWrite && $action === 'apply' && !empty($toselect)) {
+	emrecupel_require_post_token();
 	// Keep only products of the entities the user can see.
 	$ids = array_map('intval', $toselect);
 	$toselect = array();

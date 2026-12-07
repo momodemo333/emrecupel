@@ -43,6 +43,9 @@ $langs->loadLangs(array('products', 'emrecupel@emrecupel'));
 if (!isModEnabled('emrecupel') || !$user->hasRight('emrecupel', 'read')) {
 	accessforbidden();
 }
+if (!empty($user->socid)) {
+	accessforbidden();
+}
 $action = GETPOST('action', 'aZ09');
 $ep = new EmrecupelProduct($db);
 
@@ -62,6 +65,7 @@ $content = '';
 $parsed = null;
 $result = null;
 if (in_array($action, array('check', 'import'), true)) {
+	emrecupel_require_post_token();
 	if (!empty($_FILES['csvfile']['tmp_name']) && is_uploaded_file($_FILES['csvfile']['tmp_name'])) {
 		$content = (string) file_get_contents($_FILES['csvfile']['tmp_name']);
 	} else {
@@ -73,7 +77,7 @@ if (in_array($action, array('check', 'import'), true)) {
 		if (empty($result['errors'])) {
 			setEventMessages($langs->trans('RecupelImportDone', $result['products']), null, 'mesgs');
 		} else {
-			setEventMessages($langs->trans('RecupelImportPartial', $result['products']), $result['errors'], 'warnings');
+			setEventMessages($langs->trans('RecupelImportPartial', $result['products']), emrecupel_escape_messages($result['errors']), 'warnings');
 		}
 	} elseif (!empty($parsed['rows'])) {
 		$result = $ep->importClassification($parsed['rows'], $user, true);

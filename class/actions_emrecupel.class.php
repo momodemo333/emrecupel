@@ -7,6 +7,12 @@
  * (at your option) any later version.
  */
 
+// Not a page: nothing to run when the file is requested directly.
+if (!defined('DOL_VERSION') && PHP_SAPI !== 'cli') {
+	http_response_code(403);
+	exit;
+}
+
 /**
  * \file    class/actions_emrecupel.class.php
  * \ingroup emrecupel
@@ -71,7 +77,7 @@ class ActionsEmrecupel
 			return 0;
 		}
 		// Literal version first: no class loaded on every page once up to date.
-		if (getDolGlobalString('EMRECUPEL_DB_VERSION') !== '2.0.2') {
+		if (getDolGlobalString('EMRECUPEL_DB_VERSION') !== '2.0.3') {
 			dol_include_once('/emrecupel/class/emrecupelmigrations.class.php');
 			if (getDolGlobalString('EMRECUPEL_DB_VERSION') !== EmrecupelMigrations::MODULE_VERSION) {
 				EmrecupelMigrations::runIfNeeded($this->db);

@@ -88,6 +88,9 @@ supported).
    ```bash
    git clone https://github.com/momodemo333/emrecupel.git htdocs/custom/emrecupel
    ```
+   Prefer the zip in production: a clone also puts `.git/`, `tests/` and `dev/`
+   under the web root (`tests/` and `dev/` are closed by a `.htaccess` on
+   Apache; close `.git/` in your web server configuration).
 2. *Setup › Modules › Financial modules*: enable **emRecupel**. Tables, fields,
    the RECUPEL fee service and the 2026/2027 scales are created automatically.
 3. Module setup: choose your company profile and check the display matrix.

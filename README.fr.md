@@ -90,6 +90,9 @@ pris en charge).
    ```bash
    git clone https://github.com/momodemo333/emrecupel.git htdocs/custom/emrecupel
    ```
+   En production, préférer le zip : un clone place aussi `.git/`, `tests/` et
+   `dev/` sous la racine web (`tests/` et `dev/` sont fermés par un `.htaccess`
+   sous Apache ; fermer `.git/` dans la configuration du serveur web).
 2. *Configuration › Modules › Modules financiers* : activer **emRecupel**.
    Tables, champs, service RECUPEL et barèmes 2026/2027 sont créés
    automatiquement.

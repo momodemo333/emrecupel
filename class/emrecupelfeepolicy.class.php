@@ -7,6 +7,12 @@
  * (at your option) any later version.
  */
 
+// Not a page: nothing to run when the file is requested directly.
+if (!defined('DOL_VERSION') && PHP_SAPI !== 'cli') {
+	http_response_code(403);
+	exit;
+}
+
 /**
  * \file    class/emrecupelfeepolicy.class.php
  * \ingroup emrecupel
@@ -429,6 +435,29 @@ class EmrecupelFeePolicy
 	}
 
 	/**
+	 * Reduce a text coming from outside (label or source of an imported scale)
+	 * to plain text: HTML entities decoded, tags and control characters
+	 * removed, whitespace collapsed. "> 50 cm" and "< 50 cm" are kept.
+	 *
+	 * @param string $text Raw text
+	 * @return string
+	 */
+	public static function plainText(string $text): string
+	{
+		// Decode until stable, so that &lt;img&gt; or &amp;lt;img&amp;gt; cannot
+		// come back as markup once displayed.
+		do {
+			$before = $text;
+			$text = html_entity_decode($text, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+		} while ($text !== $before);
+		$text = (string) preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/', '', $text);
+		$text = strip_tags($text);
+		// Whatever could still open a tag.
+		$text = (string) preg_replace('/<(?=[a-zA-Z\/!?])/', '', $text);
+		return trim((string) preg_replace('/\s+/', ' ', $text));
+	}
+
+	/**
 	 * Build the description of the fee line from a template.
 	 *
 	 * Placeholders: {CODE}, {LABEL}, {AMOUNT} (unit tariff), {UNITS}.
@@ -442,6 +471,10 @@ class EmrecupelFeePolicy
 	 */
 	public static function buildDescription(string $template, string $code, string $label, string $amount = '', float $units = 1.0): string
 	{
+		// The line description is displayed as HTML by Dolibarr as soon as it
+		// looks like HTML: code and label are data, never markup.
+		$code = self::plainText($code);
+		$label = self::plainText($label);
 		$unitsStr = (string) ($units == (int) $units ? (int) $units : $units);
 		$desc = strtr($template, array(
 			'{CODE}' => $code,

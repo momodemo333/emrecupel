@@ -46,6 +46,10 @@ $langs->loadLangs(array('bills', 'companies', 'emrecupel@emrecupel'));
 if (!isModEnabled('emrecupel') || !$user->hasRight('emrecupel', 'declare')) {
 	accessforbidden();
 }
+// The declaration is company-wide accounting data: never for an external user.
+if (!empty($user->socid)) {
+	accessforbidden();
+}
 
 $action = GETPOST('action', 'aZ09');
 $ptype = GETPOST('ptype', 'aZ09') ?: 'quarter';
@@ -62,6 +66,7 @@ $catalog = new EmrecupelCatalog($db);
 $sync = new EmrecupelDocumentSync($db);
 
 if ($action === 'rebuild' && $_SERVER['REQUEST_METHOD'] === 'POST' && ($user->hasRight('emrecupel', 'setup') || $user->hasRight('emrecupel', 'write'))) {
+	emrecupel_require_post_token();
 	$r = $sync->rebuildLedger($from, $to);
 	setEventMessages($langs->trans('RecupelLedgerRebuilt', $r['invoices'], $r['rows']), null, $r['errors'] ? 'warnings' : 'mesgs');
 	header('Location: ' . $_SERVER['PHP_SELF'] . '?ptype=' . $ptype . '&year=' . $year . '&pindex=' . $index);
@@ -193,9 +198,16 @@ if ($detailCode !== '') {
 	print load_fiche_titre($langs->trans('RecupelDetailOf', $detailCode, emrecupel_bucket_label($detailBucket)), '<a href="' . $_SERVER['PHP_SELF'] . '?ptype=' . $ptype . '&year=' . $year . '&pindex=' . $index . '">' . $langs->trans('RecupelBack') . '</a>', '');
 	$sql = "SELECT l.fk_facture, f.ref, f.type, l.date_doc, s.nom, s.rowid as socid, l.fk_product, p.ref as pref, l.units, l.weight_kg, l.country_code, l.amount_ht, l.decision" . $base;
 	$sql = str_replace(" FROM " . MAIN_DB_PREFIX . "emrecupel_ledger as l INNER JOIN " . MAIN_DB_PREFIX . "facture as f ON f.rowid = l.fk_facture", " FROM " . MAIN_DB_PREFIX . "emrecupel_ledger as l INNER JOIN " . MAIN_DB_PREFIX . "facture as f ON f.rowid = l.fk_facture LEFT JOIN " . MAIN_DB_PREFIX . "societe as s ON s.rowid = f.fk_soc LEFT JOIN " . MAIN_DB_PREFIX . "product as p ON p.rowid = l.fk_product", $sql);
+	// Names of third parties: only those the user may see (totals above are
+	// the declaration of the company and are not filtered).
+	$tpFilter = emrecupel_thirdparty_filter($user, 'f.fk_soc');
+	$sql .= $tpFilter;
 	$sql .= " AND l.code = '" . $db->escape($detailCode) . "'" . ($detailBucket !== '' ? " AND l.bucket = '" . $db->escape($detailBucket) . "'" : '') . " ORDER BY l.date_doc, f.ref";
 	$resql = $db->query($sql);
 	$fac = new Facture($db);
+	if ($tpFilter !== '') {
+		print '<div class="opacitymedium small">' . $langs->trans('RecupelDetailLimitedToYourThirdParties') . '</div>';
+	}
 	print '<table class="noborder centpercent"><tr class="liste_titre"><th>' . $langs->trans('Invoice') . '</th><th>' . $langs->trans('Date') . '</th><th>' . $langs->trans('ThirdParty') . '</th><th>' . $langs->trans('Product') . '</th><th>' . $langs->trans('Country') . '</th><th class="right">' . $langs->trans('RecupelDeclaredUnits') . '</th><th class="right">' . $langs->trans('RecupelWeight') . '</th><th class="right">' . $langs->trans('RecupelEstimatedHT') . '</th></tr>';
 	$tu = 0.0;
 	while ($resql && ($o = $db->fetch_object($resql))) {

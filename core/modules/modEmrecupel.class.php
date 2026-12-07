@@ -12,6 +12,12 @@
  * GNU General Public License for more details.
  */
 
+// Not a page: nothing to run when the file is requested directly.
+if (!defined('DOL_VERSION') && PHP_SAPI !== 'cli') {
+	http_response_code(403);
+	exit;
+}
+
 /**
  * \defgroup emrecupel Module emRecupel
  * \brief    Belgian Recupel fee (WEEE) on proposals, orders and invoices, and
@@ -46,7 +52,7 @@ class modEmrecupel extends DolibarrModules
 		$this->editor_url = 'https://www.e-dem.com';
 
 		// Keep in sync with EmrecupelMigrations::MODULE_VERSION.
-		$this->version = '2.0.2';
+		$this->version = '2.0.3';
 		$this->const_name = 'MAIN_MODULE_' . strtoupper($this->name);
 		$this->picto = 'fa-recycle';
 		// Version file on e-dem.com, read by Dolibarr on demand (Setup > Modules > Check for updates).

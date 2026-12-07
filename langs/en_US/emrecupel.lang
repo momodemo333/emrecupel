@@ -254,3 +254,4 @@ RecupelSourcesText=Scales and rules taken from the official publications:
 RecupelBack=Back
 RecupelOptOut=Fees removed by hand
 RecupelMigrationFailed=The automatic migrations failed (%s) and are no longer retried on every page. Check the Dolibarr log, then click "Check and repair the database".
+RecupelDetailLimitedToYourThirdParties=Detail limited to the invoices of your third parties (you may not see all third parties); the totals of the declaration cover the whole company.

@@ -254,3 +254,4 @@ RecupelSourcesText=Barèmes et règles repris des publications officielles :
 RecupelBack=Retour
 RecupelOptOut=Cotisations retirées à la main
 RecupelMigrationFailed=Les migrations automatiques ont échoué (%s) et ne sont plus relancées à chaque page. Consultez le journal Dolibarr puis cliquez « Vérifier et réparer la base ».
+RecupelDetailLimitedToYourThirdParties=Détail limité aux factures de vos tiers (vous n'avez pas le droit de voir tous les tiers) ; les totaux de la déclaration portent sur toute la société.

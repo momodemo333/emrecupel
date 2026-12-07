@@ -254,3 +254,4 @@ RecupelSourcesText=Tarieflijsten en regels overgenomen uit de officiële publica
 RecupelBack=Terug
 RecupelOptOut=Met de hand verwijderde bijdragen
 RecupelMigrationFailed=De automatische migraties zijn mislukt (%s) en worden niet meer bij elke pagina opnieuw gestart. Raadpleeg het Dolibarr-logboek en klik op "De database controleren en herstellen".
+RecupelDetailLimitedToYourThirdParties=Detail beperkt tot de facturen van uw derden (u mag niet alle derden zien); de totalen van de aangifte gelden voor het hele bedrijf.

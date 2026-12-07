@@ -48,6 +48,9 @@ if (!$user->admin && !$user->hasRight('emrecupel', 'setup')) {
 $action = GETPOST('action', 'aZ09');
 $modes = EmrecupelFeePolicy::modes();
 
+if (in_array($action, array('save', 'repair'), true)) {
+	emrecupel_require_post_token();
+}
 if ($action === 'save') {
 	$error = 0;
 	$profile = GETPOST('EMRECUPEL_PROFILE', 'aZ09');
@@ -93,7 +96,7 @@ if ($action === 'repair' && $_SERVER['REQUEST_METHOD'] === 'POST') {
 	if (empty($res['errors'])) {
 		setEventMessages($langs->trans('RecupelRepairDone', $res['executed']), null, 'mesgs');
 	} else {
-		setEventMessages($langs->trans('RecupelRepairErrors'), $res['errors'], 'errors');
+		setEventMessages($langs->trans('RecupelRepairErrors'), emrecupel_escape_messages($res['errors']), 'errors');
 	}
 	header('Location: ' . $_SERVER['PHP_SELF']);
 	exit;

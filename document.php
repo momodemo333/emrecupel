@@ -67,6 +67,7 @@ $docRights = array('propal' => array('propal', 'creer'), 'commande' => array('co
 $canRecalculate = $isDraft && $user->hasRight('emrecupel', 'write') && $user->hasRight($docRights[$element][0], $docRights[$element][1]);
 
 if ($action === 'recalculate' && $_SERVER['REQUEST_METHOD'] === 'POST' && $canRecalculate) {
+	emrecupel_require_post_token();
 	$n = $sync->reconcile($element, $object->id, $user, array('reset_optout' => true));
 	if ($n < 0) {
 		setEventMessages($langs->trans('RecupelRecalculateError', $sync->error), null, 'errors');

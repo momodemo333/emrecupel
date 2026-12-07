@@ -162,9 +162,9 @@ if (!empty($productIds)) {
 		if (($el === 'propal' && !$user->hasRight('propal', 'lire')) || ($el === 'commande' && !$user->hasRight('commande', 'lire'))) {
 			continue;
 		}
-		if (!empty($user->socid)) {
-			$sql .= " AND s.rowid = " . (int) $user->socid;
-		}
+		// External user: his company; sales representative without the right to
+		// see every third party: his third parties.
+		$sql .= emrecupel_thirdparty_filter($user, 's.rowid');
 		$resql = $db->query($sql);
 		while ($resql && ($o = $db->fetch_object($resql))) {
 			$nbdoc++;

@@ -7,6 +7,12 @@
  * (at your option) any later version.
  */
 
+// Not a page: nothing to run when the file is requested directly.
+if (!defined('DOL_VERSION') && PHP_SAPI !== 'cli') {
+	http_response_code(403);
+	exit;
+}
+
 /**
  * \file    class/emrecupelmigrations.class.php
  * \ingroup emrecupel
@@ -26,7 +32,7 @@ dol_include_once('/emrecupel/class/emrecupelmigrationhelper.class.php');
 class EmrecupelMigrations
 {
 	/** Keep in sync with modEmrecupel::$version */
-	const MODULE_VERSION = '2.0.2';
+	const MODULE_VERSION = '2.0.3';
 
 	/** Tables of the module, in creation order */
 	const TABLES = array('emrecupel_cat', 'emrecupel_rate', 'emrecupel_product', 'emrecupel_product_code', 'emrecupel_ledger');
@@ -65,8 +71,94 @@ class EmrecupelMigrations
 			}
 			return self::check((bool) $db->query("UPDATE " . MAIN_DB_PREFIX . "emrecupel_ledger SET amount_ht = ROUND(rate_ht * units, 8) WHERE rate_ht IS NOT NULL"), 'ledger amounts 2.0.1');
 		});
+		// 2.0.3: labels and sources of an imported scale are plain text. Clean
+		// what an older version stored, including the copies made into the
+		// description of fee lines.
+		$helper->addCallbackMigration('2.0.3', function ($db) {
+			return self::check(self::cleanStoredLabels($db), 'scale labels 2.0.3');
+		});
 
 		return $helper;
+	}
+
+	/**
+	 * Remove markup from the labels and sources already stored, and from the
+	 * copies of those labels in the description of document lines.
+	 *
+	 * Idempotent: a clean label is left untouched. Only the exact text of a
+	 * label that contained markup is replaced in line descriptions; nothing
+	 * else of a document changes.
+	 *
+	 * @param DoliDB $db Database handler
+	 * @return bool
+	 */
+	public static function cleanStoredLabels($db)
+	{
+		dol_include_once('/emrecupel/class/emrecupelcatalog.class.php');
+		if (!self::tableExists($db, 'emrecupel_cat')) {
+			return true;
+		}
+		$ok = true;
+		$replacements = array();
+		$sources = array();
+		$resql = $db->query("SELECT rowid, label_fr, label_nl, label_en FROM " . MAIN_DB_PREFIX . "emrecupel_cat");
+		if (!$resql) {
+			return false;
+		}
+		$dirty = array();
+		while ($obj = $db->fetch_object($resql)) {
+			$set = array();
+			foreach (array('label_fr', 'label_nl', 'label_en') as $field) {
+				$raw = (string) $obj->$field;
+				$clean = EmrecupelCatalog::cleanLabel($raw);
+				if ($clean !== $raw) {
+					$set[] = $field . " = '" . $db->escape($clean) . "'";
+					if (trim($raw) !== '' && trim($raw) !== $clean) {
+						$replacements[trim($raw)] = $clean;
+					}
+				}
+			}
+			if (!empty($set)) {
+				$dirty[(int) $obj->rowid] = $set;
+			}
+		}
+		foreach ($dirty as $rowid => $set) {
+			$ok = $db->query("UPDATE " . MAIN_DB_PREFIX . "emrecupel_cat SET " . implode(', ', $set) . " WHERE rowid = " . (int) $rowid) && $ok;
+		}
+
+		if (self::tableExists($db, 'emrecupel_rate')) {
+			$resql = $db->query("SELECT DISTINCT source FROM " . MAIN_DB_PREFIX . "emrecupel_rate WHERE source IS NOT NULL AND source <> ''");
+			while ($resql && ($obj = $db->fetch_object($resql))) {
+				$raw = (string) $obj->source;
+				$clean = EmrecupelCatalog::cleanLabel($raw);
+				if ($clean !== $raw) {
+					$sources[$raw] = $clean;
+				}
+			}
+			foreach ($sources as $raw => $clean) {
+				$ok = $db->query("UPDATE " . MAIN_DB_PREFIX . "emrecupel_rate SET source = '" . $db->escape($clean) . "' WHERE source = '" . $db->escape($raw) . "'") && $ok;
+			}
+		}
+
+		// Longest first: a label included in another one is replaced after it.
+		uksort($replacements, function ($a, $b) {
+			return strlen($b) - strlen($a);
+		});
+		foreach ($replacements as $raw => $clean) {
+			foreach (self::LINE_ELEMENTS as $table) {
+				if (!self::tableExists($db, $table)) {
+					continue;
+				}
+				$sql = "UPDATE " . MAIN_DB_PREFIX . $table . " SET description = REPLACE(description, '" . $db->escape($raw) . "', '" . $db->escape($clean) . "')";
+				$sql .= " WHERE description LIKE '%" . $db->escape($db->escapeforlike($raw)) . "%'";
+				$ok = $db->query($sql) && $ok;
+			}
+		}
+		if (!empty($dirty) || !empty($sources) || !empty($replacements)) {
+			dol_syslog('emrecupel: migration 2.0.3 cleaned ' . count($dirty) . ' categories and ' . count($replacements) . ' label copies in document lines', LOG_WARNING);
+		}
+		EmrecupelCatalog::clearCache();
+		return $ok;
 	}
 
 	/**

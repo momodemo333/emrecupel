@@ -7,11 +7,19 @@
  * (at your option) any later version.
  */
 
+// Not a page: nothing to run when the file is requested directly.
+if (!defined('DOL_VERSION') && PHP_SAPI !== 'cli') {
+	http_response_code(403);
+	exit;
+}
+
 /**
  * \file    class/emrecupelcatalog.class.php
  * \ingroup emrecupel
  * \brief   Recupel scale: categories and dated rates (read, cache, import).
  */
+dol_include_once('/emrecupel/class/emrecupelfeepolicy.class.php');
+
 class EmrecupelCatalog
 {
 	/** @var DoliDB */
@@ -87,9 +95,9 @@ class EmrecupelCatalog
 				'id' => (int) $obj->rowid,
 				'code' => (string) $obj->code,
 				'parent_code' => (string) $obj->parent_code,
-				'label_fr' => (string) $obj->label_fr,
-				'label_nl' => (string) $obj->label_nl,
-				'label_en' => (string) $obj->label_en,
+				'label_fr' => self::cleanLabel($obj->label_fr),
+				'label_nl' => self::cleanLabel($obj->label_nl),
+				'label_en' => self::cleanLabel($obj->label_en),
 				'use_type' => (string) $obj->use_type,
 				'position' => (int) $obj->position,
 				'active' => (int) $obj->active,
@@ -146,6 +154,8 @@ class EmrecupelCatalog
 		$short = strtolower(substr((string) $langcode, 0, 2));
 		$field = in_array($short, array('fr', 'nl', 'en'), true) ? 'label_' . $short : 'label_en';
 		$label = $cat[$field] !== '' ? $cat[$field] : $cat['label_en'];
+		// Cleaned on reading too: a label stored by an older version stays harmless.
+		$label = self::cleanLabel($label);
 		return $label !== '' ? $label : (string) $code;
 	}
 
@@ -221,7 +231,7 @@ class EmrecupelCatalog
 					'fee_type' => (string) $obj->fee_type,
 					'date_start' => (string) $obj->date_start,
 					'date_end' => $obj->date_end === null ? '' : (string) $obj->date_end,
-					'source' => (string) $obj->source,
+					'source' => self::cleanLabel($obj->source),
 				);
 			}
 		}
@@ -244,6 +254,18 @@ class EmrecupelCatalog
 			}
 		}
 		return $dates;
+	}
+
+	/**
+	 * Plain text version of a label or source: no HTML can be stored or
+	 * returned by the catalog.
+	 *
+	 * @param string $text Raw text
+	 * @return string
+	 */
+	public static function cleanLabel($text)
+	{
+		return EmrecupelFeePolicy::plainText((string) $text);
 	}
 
 	/**
@@ -283,6 +305,11 @@ class EmrecupelCatalog
 			foreach ($expected as $name) {
 				$idx = array_search($name, $header, true);
 				$row[$name] = ($idx !== false && isset($cols[$idx])) ? trim((string) $cols[$idx]) : '';
+			}
+			// Labels and source are plain text (displayed in pages, copied into
+			// the description of the fee lines and printed on customer PDFs).
+			foreach (array('label_fr', 'label_nl', 'label_en', 'source') as $name) {
+				$row[$name] = self::cleanLabel($row[$name]);
 			}
 			$lineNo = $num + 1;
 			if ($row['code'] === '' || !preg_match('/^[0-9A-Za-z.\-]{1,16}$/', $row['code'])) {
@@ -342,6 +369,10 @@ class EmrecupelCatalog
 		$this->db->begin();
 		foreach ($rows as $row) {
 			$position += 10;
+			// Never store markup, whoever built the rows.
+			foreach (array('label_fr', 'label_nl', 'label_en', 'source') as $name) {
+				$row[$name] = self::cleanLabel(isset($row[$name]) ? $row[$name] : '');
+			}
 			$code = $this->db->escape($row['code']);
 			$hasLabel = ($row['label_fr'] !== '' || $row['label_nl'] !== '' || $row['label_en'] !== '');
 

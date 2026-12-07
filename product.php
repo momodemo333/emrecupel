@@ -63,6 +63,7 @@ $ep = new EmrecupelProduct($db);
 // Actions
 // ---------------------------------------------------------------------------
 if ($canWrite && in_array($action, array('savestatus', 'addcode', 'delcode', 'unclassify'), true)) {
+	emrecupel_require_post_token();
 	$cur = $ep->get($object->id, false);
 	$res = 0;
 	if ($action === 'savestatus') {
@@ -196,7 +197,12 @@ if ($state === 'exempt') {
 		}
 		print '<td class="right">';
 		if ($canWrite && !$data['inherited']) {
-			print '<a class="reposition" href="' . $_SERVER['PHP_SELF'] . '?id=' . $object->id . '&action=delcode&code=' . urlencode($it['code']) . '&token=' . newToken() . '">' . img_delete() . '</a>';
+			print '<form method="POST" action="' . $_SERVER['PHP_SELF'] . '?id=' . $object->id . '" class="inline-block">';
+			print '<input type="hidden" name="token" value="' . newToken() . '">';
+			print '<input type="hidden" name="action" value="delcode">';
+			print '<input type="hidden" name="code" value="' . dol_escape_htmltag($it['code']) . '">';
+			print '<button type="submit" class="reposition nobordernopadding button-no-style" style="background:none;border:0;cursor:pointer" title="' . dol_escape_htmltag($langs->trans('Delete')) . '">' . img_delete() . '</button>';
+			print '</form>';
 		}
 		print '</td>';
 		print '</tr>';

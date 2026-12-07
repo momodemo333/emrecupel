@@ -25,6 +25,12 @@
  * the emRecupel codebase, which loads classes via require_once. The logic is a
  * port of the ModuleMigrationHelper used in other E-dem modules.
  */
+
+// Not a page: nothing to run when the file is requested directly.
+if (!defined('DOL_VERSION') && PHP_SAPI !== 'cli') {
+	http_response_code(403);
+	exit;
+}
 class EmrecupelMigrationHelper
 {
 	/** @var DoliDB */
